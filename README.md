@@ -33,8 +33,7 @@ A simple guide and starter template for building user authentication in Laravel 
 1. Clone the repository:
 
    ```bash
-   git clone <repo-url>
-   cd <repo-folder>
+   git clone <https://github.com/tajimz/laravel-auth-email>
    ```
 
 2. Install dependencies:
