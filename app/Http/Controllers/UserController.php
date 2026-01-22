@@ -1,0 +1,170 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Hash;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
+
+class UserController extends Controller
+{
+    //
+    function register(Request $request){
+
+        //1. validating user input
+
+        /*
+        Example of a valid input JSON:
+
+        {
+            "name":'Tajim',
+            "email":'com.tajimz@gmail.com',
+            "password":'password@123'
+        }
+
+        */
+        $validated = $request->validate([
+            'name'=> 'required|string|max:255|min:2',
+            'email'=>'required|string|email|max:255|unique:users,email',
+            'password'=>'required|string|min:8|max:255'
+
+        ]);
+
+        //2. creating user
+        $user = User::create(
+            [
+                'name'=>$validated['name'],
+                'email'=>$validated['email'],
+                'password'=>Hash::make($validated['password'])
+            ]
+            
+        );
+
+        //3. Sending an email to user 
+        $user->sendEmailVerificationNotification();
+
+        //4. email sent, returning json
+        return response()->json([
+            'status'=>'success',
+            'message'=>'User registered. Please verify your email address.'
+        ], 201);
+    }
+
+
+    
+        public function verifyEmail($id, $hash)
+        {
+            $user = User::findOrFail($id);
+            if (!hash_equals(sha1($user->getEmailForVerification()), $hash)){
+                abort(403, 'Invalid verification link.');
+            }
+
+            if ($user->hasVerifiedEmail()) {
+                return response('Email already verified.');
+            }
+            $user->markEmailAsVerified();
+
+            return response('Email verified. You may close this window.');
+
+            
+
+
+        }
+
+
+    function login(Request $request){
+        
+        //1. validating user input
+        $validated = $request->validate([
+            'email'=>'required|email',
+            'password'=>'required|string'
+        ]);
+
+        //2. checking user credentials
+        $user = User::where('email', $validated['email'])->first();
+
+        
+
+        if (!$user || !Hash::check($validated['password'], $user->password)){
+            // Invalid credentials
+            return response()->json([
+                'status'=>'error',
+                'message'=>'Invalid credentials.'
+            ], 401);
+
+        }
+
+        if (!$user->hasVerifiedEmail()){
+            // Email not verified
+            return response()->json([
+                'status'=>'error',
+                'message'=>'Email not verified. Please verify your email address.'
+            ], 401);
+
+        }
+
+        //3. credentials are correct, generating sanctum token
+        $token = $user->createToken('auth_token')->plainTextToken;
+        return response()->json([
+            'status'=>'success',
+            'message'=>'Login successful.',
+            'access_token'=>$token,
+            'token_type'=>'Bearer'
+        ], 200);
+
+
+
+    }
+
+    function logout(Request $request){
+        //revoking the token that was used to authenticate the current request
+        $request->user()->currentAccessToken()?->delete();
+
+        return response()->json([
+            'status'=>'success',
+            'message'=>'Logged out successfully.'
+        ], 200);
+    }
+
+
+    function resendVerificationMail(Request $request){
+
+        $validated = $request->validate(['email'=>'required|email']);
+        $user = User::where('email', $validated['email'])->first();
+        
+        if (!$user || $user->hasVerifiedEmail()){
+            return response()->json([
+            'status'=>'info',
+            'message'=>'Email is already verified.'
+        ], 200);
+        }
+
+        
+
+        $user->sendEmailVerificationNotification();
+            return response()->json([
+                'status'=>'success',
+                'message'=>'Verification email resent.'
+            ], 200);
+    }
+
+    function logoutAllDevices(Request $request){
+        $user = $request->user();
+        $currentTokenId = $user->currentAccessToken()->id;
+
+
+        //revoking all tokens of the authenticated user except the current one
+        $user->tokens()->where('id', '!=', $currentTokenId)->delete();
+
+        
+        return response()->json([
+            'status'=>'success',
+            'message'=>'Logged out from all devices successfully.'
+        ], 200);
+    }
+
+
+
+
+}
