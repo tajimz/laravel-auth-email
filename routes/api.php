@@ -24,3 +24,6 @@ Route::post('/email/resend', [UserController::class, 'resendVerificationMail'])-
 
 //Route for clearing all session
 Route::post('/logout/all', [UserController::class, 'logoutAllDevices'])->middleware(['auth:sanctum', 'throttle:4,1']);
+
+//Route for verifying otp
+Route::post('/verify/otp', [UserController::class, 'verifyOtp'])->middleware('throttle:15,1');

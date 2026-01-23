@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\OtpMail;
+use App\Models\EmailOtp;
 use App\Models\User;
 use Hash;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+use Mail;
 
 class UserController extends Controller
 {
@@ -41,8 +44,32 @@ class UserController extends Controller
             
         );
 
+        /*For Email Verification: 
         //3. Sending an email to user 
-        $user->sendEmailVerificationNotification();
+        $user->sendEmailVerificationNotification();*/
+        
+
+        /*For Otp Verification */
+
+        $otp = rand(100000, 999999);
+
+        EmailOtp::create([
+            'user_id'=>$user->id,
+            'otp'=>Hash::make($otp),
+            'expires_at'=>now()->addMinutes(10)
+        ]);
+        Mail::to($user->email)->send(new OtpMail($otp));
+
+        /*Otp Verificaion End.*/
+
+        /*
+        NOTE:
+        YOU MUST DEFINE THE NECESSARY ROUTES FOR EMAIL OR OTP VERIFICATION
+         */
+
+
+
+
 
         //4. email sent, returning json
         return response()->json([
@@ -162,6 +189,46 @@ class UserController extends Controller
             'status'=>'success',
             'message'=>'Logged out from all devices successfully.'
         ], 200);
+    }
+
+    function verifyOtp(Request $request){
+        $validated = $request->validate([
+            'email'=>'required|email',
+            'otp'=>'required|min:6|max:6']
+        );
+        $user = User::where('email', $validated['email'])->first();
+        $emailOtp = EmailOtp::where('user_id', $user->id)->latest()->first();
+
+        if (!$emailOtp || $emailOtp->expires_at < now()){
+            return response()->json([
+                'status'=>'error',
+                'message'=>'OTP has expired.'
+            ], 400);
+        }
+
+        if (!Hash::check($validated['otp'], $emailOtp->otp)){
+            return response()->json([
+                'status'=>'error',
+                'message'=>'Invalid OTP.'
+            ], 400);
+        }else {
+            $user->markEmailAsVerified();
+            EmailOtp::where('user_id', $user->id)->delete();
+            $token = $user->createToken('auth_token')->plainTextToken;
+            return response()->json([
+                'status'=>'success',
+                'message'=>'Email verified successfully.',
+                'access_token'=>$token,
+                'token_type'=>'Bearer'
+            ], 200);
+        }
+
+        
+
+        
+
+
+
     }
 
 
