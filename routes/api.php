@@ -20,13 +20,19 @@ Route::post('/login', [UserController::class, 'login'])->middleware('throttle:4,
 Route::post('/logout', [UserController::class, 'logout'])->middleware(['auth:sanctum', 'throttle:5,1']);
 
 //Route for requesting email verification link
-Route::post('/email/resend', [UserController::class, 'resendVerificationMail'])->name('verification.send')->middleware('throttle:3,1');
+Route::post('/email/verification/resend', [UserController::class, 'resendVerificationMail'])->name('verification.send')->middleware('throttle:3,1');
 
 //Route for clearing all session
-Route::post('/logout/all', [UserController::class, 'logoutAllDevices'])->middleware(['auth:sanctum', 'throttle:4,1']);
+Route::post('/logout/other-devices', [UserController::class, 'logoutAllDevices'])->middleware(['auth:sanctum', 'throttle:4,1']);
 
 //Route for verifying otp
-Route::post('/verify/otp', [UserController::class, 'verifyOtp'])->middleware('throttle:15,1');
+Route::post('/otp/verify', [UserController::class, 'verifyOtp'])->middleware('throttle:15,1');
 
 //Route for changing password
-Route::post('/password/change', [UserController::class, 'changePassword'])->middleware(['auth:sanctum', 'throttle:4,1']);
+Route::patch('/password', [UserController::class, 'changePassword'])->middleware(['auth:sanctum', 'throttle:4,1']);
+
+//Route for requesting password reset otp
+Route::post('/password/forgot', [UserController::class, 'requestPasswordResetOtp'])->middleware('throttle:4,1');
+
+//Route for resetting password using otp
+Route::post('/password/reset', [UserController::class, 'resetPasswordWithOtp'])->middleware('throttle:4,1');

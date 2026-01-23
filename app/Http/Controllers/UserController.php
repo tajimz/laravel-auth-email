@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\OtpMail;
 use App\Models\EmailOtp;
+use App\Models\PasswordResetOtp;
 use App\Models\User;
 use Hash;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -252,6 +253,56 @@ class UserController extends Controller
             'message'=>'Current password is incorrect.'
         ], 400);
        }
+    }
+
+    function requestPasswordResetOtp(Request $request){
+        $validated = $request->validate([
+            'email'=>'required|email'
+        ]);
+        $user = User::where('email', $validated['email'])->first();
+        $otp = rand(100000, 999999);
+        PasswordResetOtp::create([
+            'user_id'=>$user->id,
+            'otp'=>Hash::make($otp),
+            'expires_at'=>now()->addMinutes(10)
+        ]);
+
+        Mail::to($user->email)->send(new OtpMail($otp));
+
+        return response()->json([
+            'status'=>'success',
+            'message'=>'Password reset OTP sent to your email.'
+        ], 200);
+
+
+    }
+
+    function resetPasswordWithOtp(Request $request){
+        $validated = $request->validate([
+            'email'=>'required|email',
+            'otp'=>'required|min:6|max:6',
+            'new_password'=>'required|string|min:8|max:255'
+            ]
+        );
+        $user = User::where('email', $validated['email'])->first();
+
+        $passwordResetOtp = PasswordResetOtp::where('user_id', $user->id)->latest()->first();
+        if (Hash::check($validated['otp'], $passwordResetOtp->otp) && $passwordResetOtp->expires_at > now()){
+            $user->password = Hash::make($validated['new_password']);
+            $user->save();
+            PasswordResetOtp::where('user_id', $user->id)->delete();
+
+            return response()->json([
+                'status'=>'success',
+                'message'=>'Password reset successfully.'
+            ], 200);
+    }
+        else {
+            return response()->json([
+                'status'=>'error',
+                'message'=>'Invalid or expired OTP.'
+            ], 400);
+        }
     }
 
 
