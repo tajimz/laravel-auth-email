@@ -17,7 +17,7 @@ Route::post('/register', [UserController::class, 'register'])->middleware('throt
 //Route for Log In, Returns sanctum token
 Route::post('/login', [UserController::class, 'login'])->middleware('throttle:4,1');
 //Route for log out, revokes sanctum token
-Route::post('/logout', [UserController::class, 'logout'])->middleware(['auth:sanctum', 'throttle:4,1']);
+Route::post('/logout', [UserController::class, 'logout'])->middleware(['auth:sanctum', 'throttle:5,1']);
 
 //Route for requesting email verification link
 Route::post('/email/resend', [UserController::class, 'resendVerificationMail'])->name('verification.send')->middleware('throttle:3,1');
@@ -27,3 +27,6 @@ Route::post('/logout/all', [UserController::class, 'logoutAllDevices'])->middlew
 
 //Route for verifying otp
 Route::post('/verify/otp', [UserController::class, 'verifyOtp'])->middleware('throttle:15,1');
+
+//Route for changing password
+Route::post('/password/change', [UserController::class, 'changePassword'])->middleware(['auth:sanctum', 'throttle:4,1']);

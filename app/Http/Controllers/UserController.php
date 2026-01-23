@@ -231,6 +231,29 @@ class UserController extends Controller
 
     }
 
+    function changePassword(Request $request){
+       $validated = $request->validate([
+        'password'=>'required|string|min:8|max:255',
+        'new_password'=>'required|string|min:8|max:255'
+       ]);
+
+       $user = $request->user();
+       if (Hash::check($validated['password'], $user->password)){
+        $user->password = Hash::make($validated['new_password']);
+        $user->save();
+
+        return response()->json([
+            'status'=>'success',
+            'message'=>'Password changed successfully.'
+        ], 200);
+       }else {
+        return response()->json([
+            'status'=>'error',
+            'message'=>'Current password is incorrect.'
+        ], 400);
+       }
+    }
+
 
 
 
